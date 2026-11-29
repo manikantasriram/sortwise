@@ -35,11 +35,11 @@ The Store signs the app for you, so buyers who install from the Store never see 
    The file appears in `releases/store/`. The last part of the version must stay `0`; raise the first three for each update.
    The package's display name must match the reserved name, or certification rejects it.
 5. **Fill in the submission:**
-   - **Pricing:** list the app as **Free** (it has its own 14-day trial and sells keys through Dodo Payments), and under
-     *Properties* declare that it uses a **secure third-party purchase API** (policy 10.8.1 / 10.8.2).
-     *Confirm with Partner Center support that selling the licence on your own website is fine. The policy wording covers
-     in-app purchases and doesn't explicitly mention external checkout.* The alternative is a paid Store listing, where
-     Microsoft keeps its commission and Store buyers don't need a key.
+   - **Pricing:** a **paid** listing. Base price **$12.99** buys Sortwise; **Sortwise Pro** is a durable add-on with product
+     id **`sortwise_pro`** (that exact id: the app looks for it) priced so the two together come to about $24.99. Turn on the
+     Store **free trial** so people can try before buying. The Store version takes no licence keys: it reads the Store
+     licence, unlocks Pro when the add-on is owned, and its Buy buttons open the Store purchase dialog
+     (`Licensing/StoreLicensing.cs`). Microsoft keeps its commission on Store sales. The website keeps selling keys.
    - **Category:** Utilities & tools. **Privacy policy URL:** the website's `/privacy/` page (required for desktop apps, policy 10.5.1).
    - **Restricted capability `runFullTrust`:** justification: *"Sortwise is a desktop (WPF) file organizer that watches,
      moves and renames files in folders the user chooses."*

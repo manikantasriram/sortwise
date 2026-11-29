@@ -12,14 +12,16 @@ public partial class LicensePage : IPage
     public void Refresh()
     {
         var st = App.License.State;
-        PriceText.Text = LicenseConfig.Price;
-        ProPriceText.Text = LicenseConfig.ProPrice;
-        MachineText.Text = $"PC id for support: {LicenseManager.MachineId[..12]}";
+        bool store = App.License.IsStore;
+        PriceText.Text = App.License.AppPrice;
+        ProPriceText.Text = App.License.ProPrice;
+        MachineText.Text = store ? "Bought through the Microsoft Store: purchases follow your Microsoft account." : $"PC id for support: {LicenseManager.MachineId[..12]}";
 
         bool licensed = st.Status == LicenseStatus.Licensed;
         bool basic = licensed && !st.IsPro;
-        LicensedPanel.Visibility = licensed ? Visibility.Visible : Visibility.Collapsed;
-        ActivatePanel.Visibility = licensed && !basic ? Visibility.Collapsed : Visibility.Visible;
+        // Store version: no keys, so no key, activation or deactivation panels
+        LicensedPanel.Visibility = licensed && !store ? Visibility.Visible : Visibility.Collapsed;
+        ActivatePanel.Visibility = store || (licensed && !basic) ? Visibility.Collapsed : Visibility.Visible;
         BuyPanel.Visibility = licensed && !basic ? Visibility.Collapsed : Visibility.Visible;
         BasicCard.Visibility = basic ? Visibility.Collapsed : Visibility.Visible; // Basic owners only see the Pro upgrade
         BuyProButton.Content = basic ? "Upgrade to Pro" : "Buy Sortwise Pro";
@@ -91,5 +93,12 @@ public partial class LicensePage : IPage
         Refresh();
     }
 
-    private void Buy_Click(object sender, RoutedEventArgs e) => Ui.Open(LicenseConfig.BuyUrl);
+    private async void Buy_Click(object sender, RoutedEventArgs e)
+    {
+        if (!App.License.IsStore) { Ui.Open(LicenseConfig.BuyUrl); return; }
+        bool pro = ReferenceEquals(sender, BuyProButton);
+        var error = await App.License.BuyInStoreAsync(pro);
+        if (error != null) await Ui.Alert("Purchase not completed", error);
+        Refresh();
+    }
 }
