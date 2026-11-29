@@ -23,15 +23,17 @@ The Store signs the app for you, so buyers who install from the Store never see 
 1. **Create the developer account (free):** go to <https://storedeveloper.microsoft.com>, sign in with a personal
    Microsoft account and choose **Individual**. Verify with a government ID and a selfie on your phone.
    Whether India is eligible isn't listed on Microsoft's pages, so you'll find out at sign-up.
-2. **Reserve the name:** in Partner Center choose *Apps and games › New product › MSIX or PWA app* and reserve **Sortwise**
-   (pick a variant such as *Sortwise File Organizer* if it's taken).
-3. **Copy the identity values:** *Product management › Product identity* shows `Package/Identity/Name`,
-   `Package/Identity/Publisher` and `Package/Properties/PublisherDisplayName` (case-sensitive).
-4. **Build the package with those values:**
+2. **Reserve the name:** done. *Sortwise* was taken, so the reserved name is **Sortwise File Organizer**
+   (Store ID `9NTMMRTXMGNF`, <https://apps.microsoft.com/detail/9NTMMRTXMGNF>). Submit before the reservation's 3 months run out.
+3. **Identity values** (Partner Center › Product identity):
+   `ManikantaSriram.SortwiseFileOrganizer`, `CN=5DBA0858-90C3-4B8C-92B0-2DF8A69ACCD0`, `Manikanta Sriram`.
+4. **Build the package:** easiest on GitHub: *Actions › Store package › Run workflow*, then download `sortwise-msix`
+   from the run. Or on your PC:
    ```powershell
-   pwsh tools/make-msix.ps1 -Version 1.2.4.0 -IdentityName "<Name>" -Publisher "<CN=...>" -PublisherDisplayName "<Your name>"
+   pwsh tools/make-msix.ps1 -Version 1.2.4.0 -IdentityName "ManikantaSriram.SortwiseFileOrganizer" -Publisher "CN=5DBA0858-90C3-4B8C-92B0-2DF8A69ACCD0" -PublisherDisplayName "Manikanta Sriram" -DisplayName "Sortwise File Organizer"
    ```
    The file appears in `releases/store/`. The last part of the version must stay `0`; raise the first three for each update.
+   The package's display name must match the reserved name, or certification rejects it.
 5. **Fill in the submission:**
    - **Pricing:** list the app as **Free** (it has its own 14-day trial and sells keys through Dodo Payments), and under
      *Properties* declare that it uses a **secure third-party purchase API** (policy 10.8.1 / 10.8.2).

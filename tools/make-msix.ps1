@@ -10,6 +10,7 @@ param(
   [string]$IdentityName = 'Sortwise.Dev',
   [string]$Publisher = 'CN=SortwiseDev',
   [string]$PublisherDisplayName = 'Sortwise',
+  [string]$DisplayName = 'Sortwise',          # must match a name reserved in Partner Center (the Store build uses 'Sortwise File Organizer')
   [switch]$SkipPublish
 )
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,16 @@ $repo = (Resolve-Path "$PSScriptRoot\..").Path
 if ($Version -notmatch '^\d+\.\d+\.\d+\.0$') { throw "Version must look like 1.2.4.0 (last part 0)." }
 
 $makeappx = Get-ChildItem "$repo\tools\.sdk\buildtools" -Recurse -Filter makeappx.exe -ErrorAction SilentlyContinue | Where-Object FullName -match '\\x64\\' | Select-Object -First 1
+if (-not $makeappx) {
+  # First run: fetch makeappx from the official Microsoft.Windows.SDK.BuildTools NuGet package
+  $sdk = "$repo\tools\.sdk\buildtools"
+  New-Item -ItemType Directory -Force $sdk | Out-Null
+  $nupkg = "$repo\tools\.sdk\buildtools.zip"
+  Invoke-WebRequest 'https://www.nuget.org/api/v2/package/Microsoft.Windows.SDK.BuildTools' -OutFile $nupkg
+  Expand-Archive $nupkg $sdk -Force
+  Remove-Item $nupkg
+  $makeappx = Get-ChildItem $sdk -Recurse -Filter makeappx.exe | Where-Object FullName -match '\\x64\\' | Select-Object -First 1
+}
 if (-not $makeappx) { throw "makeappx not found. Download Microsoft.Windows.SDK.BuildTools from nuget.org and extract it to tools\.sdk\buildtools." }
 
 if (-not $SkipPublish) {
@@ -71,7 +82,7 @@ $desc = 'Automatic file organizer for Windows: sorts new files into the right fo
          IgnorableNamespaces="uap desktop rescap">
   <Identity Name="$IdentityName" Publisher="$Publisher" Version="$Version" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Sortwise</DisplayName>
+    <DisplayName>$DisplayName</DisplayName>
     <PublisherDisplayName>$PublisherDisplayName</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>$desc</Description>
