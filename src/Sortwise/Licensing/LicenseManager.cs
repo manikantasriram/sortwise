@@ -98,7 +98,7 @@ public sealed class LicenseManager
                 _stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(AppPaths.License));
         }
         catch { _stored = null; }
-        if (Packaging.IsStore && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586))
+        if (Packaging.IsStore && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393))
         {
             _store = new StoreLicensing();
             _store.Changed += () => _ = RefreshStoreAsync();
@@ -112,7 +112,7 @@ public sealed class LicenseManager
 
     private async Task RefreshStoreAsync()
     {
-        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586)) return;
+        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393)) return;
         if (await _store.GetAsync() is { } snap) _storeSnap = snap;
         Recompute();
     }
@@ -121,7 +121,7 @@ public sealed class LicenseManager
     /// Returns null on success or cancel, otherwise a message for the user.</summary>
     public async Task<string?> BuyInStoreAsync(bool pro)
     {
-        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586)) return "Purchases through the Microsoft Store are only available in the Store version.";
+        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393)) return "Purchases through the Microsoft Store are only available in the Store version.";
         var error = await _store.BuyAsync(pro);
         await RefreshStoreAsync();
         return error;

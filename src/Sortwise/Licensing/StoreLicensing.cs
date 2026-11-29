@@ -10,7 +10,7 @@ namespace Sortwise.Licensing;
 /// product id (InAppOfferToken) in Partner Center is <see cref="ProToken"/>. The Store runs the free trial, so no
 /// licence key, licence server or local trial is used here. Only called when <see cref="Core.Packaging.IsStore"/>.
 /// </summary>
-[SupportedOSPlatform("windows10.0.10586.0")]
+[SupportedOSPlatform("windows10.0.14393.0")]
 internal sealed class StoreLicensing
 {
     public const string ProToken = "sortwise_pro";
