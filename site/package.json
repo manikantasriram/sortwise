@@ -1,0 +1,30 @@
+{
+  "name": "sortwise-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shots": "node scripts/shots.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve out"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "sharp": "^0.34",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "sharp@0.35.6": true,
+    "sharp@0.34.5": true
+  }
+}

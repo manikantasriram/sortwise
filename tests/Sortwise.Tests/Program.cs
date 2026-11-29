@@ -494,7 +494,9 @@ var thread = new Thread(() =>
         Environment.SetEnvironmentVariable("SORTWISE_LICENSE_SERVER", "http://127.0.0.1:8787"); // tests never touch the real server
         bool serverUp;
         try { using var hc = new System.Net.Http.HttpClient(); serverUp = hc.GetStringAsync(LicenseConfig.Server + "/health").Result.Contains("ok"); } catch { serverUp = false; }
-        if (!serverUp) { Check(false, "licence server not running — start node license-server/src/dev-server.mjs"); }
+        // CI never gets the private signing key, so these checks run locally only (run the dev server, then the tests).
+        if (Environment.GetEnvironmentVariable("SORTWISE_SKIP_LICENSING") == "1") Console.WriteLine("SKIP  licence activation checks (no signing key in CI; they run locally)");
+        else if (!serverUp) { Check(false, "licence server not running — start node license-server/src/dev-server.mjs"); }
         else
         {
             var ls = new SettingsStore(); ls.Load();
