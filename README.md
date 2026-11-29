@@ -5,8 +5,6 @@ names and moves them into the right place the moment they finish downloading. On
 
 **Requirements:** Windows 10 (version 1607 or later) or Windows 11, 64-bit. The installer is self-contained, so nothing else needs installing.
 
-Built by [Manikanta Sriram](https://manikantasriram.vercel.app/).
-
 ## What's in here
 
 | Path | What |
@@ -88,8 +86,6 @@ cd ../..; vpk pack --packId Sortwise --packVersion 1.2.3 --packDir publish --mai
 
 Honest limits: any desktop app can be cracked by a determined person (.NET is easy to decompile; an obfuscator raises the bar). The licence stops casual sharing, which is where nearly all lost sales come from.
 
-## Credits and licence
-
-Built by [Manikanta Sriram](https://manikantasriram.vercel.app/).
+## Licence
 
 The source code is released under the [MIT License](LICENSE). Third-party components and their licences are listed in `src/Sortwise/Assets/THIRD-PARTY-NOTICES.txt`.
