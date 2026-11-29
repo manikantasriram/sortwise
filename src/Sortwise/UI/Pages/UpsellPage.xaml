@@ -17,7 +17,7 @@
                            Text="Pro adds Duplicate Finder, Storage Cleaner, Bulk Renamer, Image Tools, PDF Tools and the Drop Shelf to everything you already have. One-time upgrade, yours forever." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
                     <ui:Button x:Name="BuyButton" Appearance="Primary" Icon="{ui:SymbolIcon Cart24}" Click="Buy_Click" Margin="0,0,8,0" Padding="18,9" />
-                    <ui:Button Content="Enter a Pro key" Click="Key_Click" Padding="18,9" />
+                    <ui:Button x:Name="KeyButton" Content="Enter a Pro key" Click="Key_Click" Padding="18,9" />
                 </StackPanel>
             </StackPanel>
         </Border>

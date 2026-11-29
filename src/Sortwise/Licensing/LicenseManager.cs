@@ -60,6 +60,15 @@ public sealed class LicenseManager
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly SettingsStore _settings;
     private Stored? _stored;
+    // Microsoft Store version: the Store sells the app and the Pro add-on and runs the trial (see StoreLicensing).
+    private StoreLicensing? _store;
+    private StoreLicensing.Snapshot? _storeSnap;
+
+    /// <summary>True for the Microsoft Store version: purchases go through the Store, no licence keys.</summary>
+    public bool IsStore => _store != null;
+    /// <summary>Store prices for the user's market once loaded; falls back to the website prices.</summary>
+    public string AppPrice => _store?.AppPrice ?? LicenseConfig.Price;
+    public string ProPrice => _store?.ProPrice ?? LicenseConfig.ProPrice;
 
     public event Action? Changed;
     public LicenseState State { get; private set; } = new() { Status = LicenseStatus.Trial, TrialDaysLeft = LicenseConfig.TrialDays };
@@ -89,8 +98,33 @@ public sealed class LicenseManager
                 _stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(AppPaths.License));
         }
         catch { _stored = null; }
+        if (Packaging.IsStore && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586))
+        {
+            _store = new StoreLicensing();
+            _store.Changed += () => _ = RefreshStoreAsync();
+            Recompute();
+            _ = RefreshStoreAsync();
+            return;
+        }
         EnsureTrialStarted();
         Recompute();
+    }
+
+    private async Task RefreshStoreAsync()
+    {
+        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586)) return;
+        if (await _store.GetAsync() is { } snap) _storeSnap = snap;
+        Recompute();
+    }
+
+    /// <summary>Store version: opens the Microsoft Store purchase dialog for the app or the Pro add-on.
+    /// Returns null on success or cancel, otherwise a message for the user.</summary>
+    public async Task<string?> BuyInStoreAsync(bool pro)
+    {
+        if (_store == null || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10586)) return "Purchases through the Microsoft Store are only available in the Store version.";
+        var error = await _store.BuyAsync(pro);
+        await RefreshStoreAsync();
+        return error;
     }
 
     // ---------- trial ----------
@@ -154,6 +188,17 @@ public sealed class LicenseManager
 
     private void Recompute()
     {
+        if (_store != null)
+        {
+            var s = _storeSnap;
+            State = s == null
+                ? new LicenseState { Status = LicenseStatus.Trial, TrialDaysLeft = LicenseConfig.TrialDays } // until the Store answers
+                : !s.Active ? new LicenseState { Status = LicenseStatus.TrialExpired }
+                : s.Trial ? new LicenseState { Status = LicenseStatus.Trial, TrialDaysLeft = Math.Max(1, s.TrialDaysLeft) }
+                : new LicenseState { Status = LicenseStatus.Licensed, Tier = s.Pro ? "pro" : "basic" };
+            Changed?.Invoke();
+            return;
+        }
         if (_stored is { } st && Verify(st.Token, st.Key) is { } p)
             State = new LicenseState { Status = LicenseStatus.Licensed, Key = st.Key, Email = p.e, Tier = p.t == "basic" ? "basic" : "pro" };
         else
@@ -227,6 +272,7 @@ public sealed class LicenseManager
     /// <summary>Background re-check: refreshes the token, and drops it if the key was refunded or moved.</summary>
     public async Task RevalidateIfDueAsync(bool force = false)
     {
+        if (_store != null) { await RefreshStoreAsync(); return; }
         if (_stored == null) return;
         if (!force && DateTime.UtcNow - _stored.LastValidatedUtc < TimeSpan.FromDays(LicenseConfig.RevalidateDays)) { Recompute(); return; }
         try

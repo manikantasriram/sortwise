@@ -24,11 +24,17 @@ public partial class UpsellPage : IPage
         FeatureTitle.Text = $"{title} is part of Pro";
         FeatureText.Text = text;
         FeatureIcon.Symbol = Ui.Icon(icon);
-        BuyButton.Content = $"Get Pro — {LicenseConfig.ProPrice}";
+        BuyButton.Content = $"Get Pro — {App.License.ProPrice}";
+        if (App.License.IsStore) KeyButton.Content = "See plans"; // Store version has no keys
     }
 
     public void Refresh() { }
 
-    private void Buy_Click(object sender, RoutedEventArgs e) => Ui.Open(LicenseConfig.BuyUrl);
+    private async void Buy_Click(object sender, RoutedEventArgs e)
+    {
+        if (!App.License.IsStore) { Ui.Open(LicenseConfig.BuyUrl); return; }
+        var error = await App.License.BuyInStoreAsync(pro: true);
+        if (error != null) await Ui.Alert("Purchase not completed", error);
+    }
     private void Key_Click(object sender, RoutedEventArgs e) => App.Shell?.Navigate("license");
 }

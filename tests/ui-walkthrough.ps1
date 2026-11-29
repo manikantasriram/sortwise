@@ -2,7 +2,7 @@
 # Automation and checks the results on disk. Nothing outside tests\_ui is changed (the isolated copy never touches
 # startup, hotkeys or the Explorer menu). Needs the local licence server for the licence steps.
 #   pwsh tests/ui-walkthrough.ps1
-param([string]$Exe = "$PSScriptRoot\..\src\Sortwise\bin\Debug\net10.0-windows\win-x64\Sortwise.exe")
+param([string]$Exe = "$PSScriptRoot\..\src\Sortwise\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Sortwise.exe")
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 if (-not ([System.Management.Automation.PSTypeName]'UiaX').Type) {
