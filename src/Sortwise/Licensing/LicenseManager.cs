@@ -16,7 +16,8 @@ public static class LicenseConfig
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfbZSPYv2CyHDVtMVV5Tz2QEtlKFRwbxM+zrfU+BCqQPKGmm/GNo+ovLX9vyZsDxcEomPcgdzeCHcgGyYgwmULQ==";
 
     // TODO before launch: point at the deployed Cloudflare Worker, e.g. https://license.sortwise.app
-    private const string DefaultServer = "http://127.0.0.1:8787";
+    // Production licence server (Cloudflare Worker). Tests point SORTWISE_LICENSE_SERVER at the local dev server.
+    private const string DefaultServer = "https://sortwise-license.sortwise-license-server.workers.dev";
     public static string Server => Environment.GetEnvironmentVariable("SORTWISE_LICENSE_SERVER") is { Length: > 0 } s ? s.TrimEnd('/') : DefaultServer;
 
     public const string BuyUrl = "https://sortwise.app/#pricing";

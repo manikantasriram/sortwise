@@ -10,4 +10,4 @@ BASIC_PRODUCT_ID = ""         # Dodo product id of "Sortwise Basic"; every other
 [[d1_databases]]
 binding = "DB"
 database_name = "sortwise-licenses"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "89fecad1-aef6-4ca9-9a03-a46f5d77f1f6"

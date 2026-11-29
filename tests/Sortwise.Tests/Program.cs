@@ -474,6 +474,8 @@ var thread = new Thread(() =>
 
         // ========================================================================
         Section("Licensing (local licence server)");
+        Check(LicenseConfig.Server.StartsWith("https://") && LicenseConfig.Server.EndsWith(".workers.dev"), "app ships pointed at the cloud licence server (https)");
+        Environment.SetEnvironmentVariable("SORTWISE_LICENSE_SERVER", "http://127.0.0.1:8787"); // tests never touch the real server
         bool serverUp;
         try { using var hc = new System.Net.Http.HttpClient(); serverUp = hc.GetStringAsync(LicenseConfig.Server + "/health").Result.Contains("ok"); } catch { serverUp = false; }
         if (!serverUp) { Check(false, "licence server not running — start node license-server/src/dev-server.mjs"); }

@@ -111,6 +111,7 @@ New-Item -ItemType Directory -Force "$ui\home\roaming" | Out-Null
   ConvertTo-Json -Depth 8 | Set-Content "$ui\home\roaming\settings.json" -Encoding utf8
 
 $env:SORTWISE_HOME = "$ui\home"
+$env:SORTWISE_LICENSE_SERVER = 'http://127.0.0.1:8787' # the test copy never talks to the real licence server
 $proc = Start-Process $Exe -PassThru; $script:procId = $proc.Id
 $script:main = Win 'Sortwise'
 Log ($null -ne $main) 'app starts and shows its window'
@@ -253,8 +254,10 @@ Log (WaitText $main "*latest version*") 'settings: Check for updates'
 # ---------------------------------------------------------------- licence
 Nav 'Licence' | Out-Null
 Shot '07-licence'
-SetText (Edits $main)[0] 'not-a-key'; Click $main 'Activate' 1200 | Out-Null
-Log (WaitText $main "*doesn't look like*") 'licence: bad key → friendly error'
+SetText (Edits $main)[0] 'oops!'; Click $main 'Activate' 1200 | Out-Null
+Log (WaitText $main "*doesn't look like*") 'licence: malformed key → friendly error'
+SetText (Edits $main)[0] 'NOT-A-REAL-KEY-123'; Click $main 'Activate' 1500 | Out-Null
+Log (WaitText $main '*does not exist*') 'licence: unknown key → server says it does not exist'
 $pro = Mint 'pro'
 SetText (Edits $main)[0] $pro; Click $main 'Activate' 2500 | Out-Null
 Log (WaitText $main 'Sortwise Pro is activated') 'licence: Pro key activates'
