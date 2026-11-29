@@ -44,7 +44,7 @@
                     <TextBlock Text="Paste the key from your receipt email." Style="{StaticResource Caption}" Margin="0,2,0,12" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <ui:TextBox x:Name="KeyBox" PlaceholderText="SW-XXXXX-XXXXX-XXXXX-XXXXX" FontFamily="Cascadia Mono, Consolas"
+                        <ui:TextBox x:Name="KeyBox" PlaceholderText="Paste the licence key from your purchase email" FontFamily="Cascadia Mono, Consolas"
                                     Icon="{ui:SymbolIcon Key24}" KeyDown="KeyBox_KeyDown" CharacterCasing="Upper" />
                         <ui:Button x:Name="ActivateButton" Grid.Column="1" Margin="10,0,0,0" Content="Activate" Appearance="Primary" MinWidth="110" Click="Activate_Click" />
                     </Grid>

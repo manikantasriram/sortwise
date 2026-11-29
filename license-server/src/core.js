@@ -64,7 +64,8 @@ async function loadActive(env, key) {
 export async function activate(env, body) {
   const { key, machineId, machineName = 'PC' } = body || {};
   if (!key || !isMachineId(machineId)) return json(400, { error: 'bad_request', message: 'Missing key or machine id.' });
-  const [lic, err] = await loadActive(env, key);
+  let [lic, err] = await loadActive(env, key);
+  if (err && err.status === 404) err = await notYetRecorded(env, key);
   if (err) return err;
 
   const acts = await env.store.listActivations(lic.key);
@@ -80,10 +81,33 @@ export async function activate(env, body) {
       message: `This key is already active on ${acts.length} PC(s): ${acts.map((a) => a.machineName).join(', ')}. Deactivate it on one of them first.`,
     });
   }
-  await env.store.addActivation(lic.key, {
+  // The store adds the PC only while fewer than `max` are active, in one atomic step, so two activations
+  // arriving at once can't both slip under the limit. No row added = no token.
+  const added = await env.store.addActivation(lic.key, {
     machineId, machineName: String(machineName).slice(0, 60), activatedAt: new Date().toISOString(), lastSeen: new Date().toISOString(),
-  });
+  }, max);
+  if (!added) {
+    const now = await env.store.listActivations(lic.key);
+    if (now.some((a) => a.machineId === machineId)) return issue(env, lic, machineId); // same PC raced itself
+    return json(409, { error: 'limit_reached', message: `This key is already active on ${now.length} PC(s). Deactivate it on one of them first.` });
+  }
   return issue(env, lic, machineId);
+}
+
+// A key we have not recorded yet may be a fresh purchase whose webhook is still on its way (Dodo retries
+// failed deliveries). Ask Dodo's public validate endpoint so the buyer gets "try again in a minute"
+// instead of "invalid key". Returns the error reply to send.
+async function notYetRecorded(env, key) {
+  const invalid = json(404, { error: 'invalid_key', message: 'That licence key does not exist.' });
+  if (!env.dodoBase) return invalid;
+  try {
+    const res = await (env.fetch || fetch)(`${env.dodoBase}/licenses/validate`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ license_key: String(key).trim() }),
+    });
+    const out = res.ok ? await res.json() : null;
+    if (out?.valid) return json(409, { error: 'processing', message: 'Your purchase is still being processed. Please try again in a minute.' });
+  } catch { /* Dodo unreachable: fall through */ }
+  return invalid;
 }
 
 export async function validate(env, body) {
@@ -106,9 +130,9 @@ export async function deactivate(env, body) {
   return json(200, { ok: true });
 }
 
-export async function createLicense(env, { email = '', maxActivations, orderId = '', tier = 'pro' } = {}) {
+export async function createLicense(env, { key, email = '', maxActivations, orderId = '', tier = 'pro' } = {}) {
   const lic = {
-    key: newLicenseKey(), email: String(email).slice(0, 200), status: 'active', tier: tier === 'basic' ? 'basic' : 'pro',
+    key: key ? normalizeKey(key) : newLicenseKey(), email: String(email).slice(0, 200), status: 'active', tier: tier === 'basic' ? 'basic' : 'pro',
     maxActivations: Number(maxActivations) || env.maxActivations || DEFAULT_MAX_ACTIVATIONS,
     orderId: String(orderId), createdAt: new Date().toISOString(),
   };
@@ -134,6 +158,37 @@ export async function verifyWebhook(secret, headers, rawBody) {
   return sigHeader.split(' ').some((part) => part.split(',')[1] === expected);
 }
 
+// Dodo Payments events (field names per docs.dodopayments.com, checked 2026-11-29).
+// Dodo creates the licence key and emails it to the buyer; we record it with its tier so the app can activate it,
+// and switch it off on refund or revocation. Activation limits and machine-bound tokens stay ours.
+export async function dodoEvent(env, body) {
+  const d = body?.data || {};
+  switch (body?.type) {
+    case 'license_key.created': {
+      if (!d.key) return json(400, { error: 'bad_payload' });
+      if (await env.store.getLicense(normalizeKey(d.key))) return json(200, { duplicate: true });
+      const tier = env.basicProductId && d.product_id === env.basicProductId ? 'basic' : 'pro';
+      await createLicense(env, { key: d.key, orderId: d.payment_id || '', tier, maxActivations: env.maxActivations });
+      return json(200, { ok: true, tier });
+    }
+    case 'payment.succeeded': {
+      // The key event has no email; fill it in from the payment so the app can show "Licensed to …".
+      const email = d.customer?.email || '';
+      if (email && d.payment_id && env.store.setEmailByOrder) await env.store.setEmailByOrder(d.payment_id, String(email).slice(0, 200));
+      return json(200, { ok: true });
+    }
+    case 'entitlement_grant.revoked': {
+      if (d.license_key?.key) await env.store.setStatus(normalizeKey(d.license_key.key), 'revoked');
+      return json(200, { ok: true });
+    }
+    case 'refund.succeeded': {
+      if (d.payment_id) await env.store.revokeByOrder(d.payment_id);
+      return json(200, { ok: true });
+    }
+    default: return json(200, { ignored: body?.type || '' });
+  }
+}
+
 // Router shared by both hosts. `req` = { method, path, headers (lower-case), rawBody }.
 export async function route(env, req) {
   let body = {};
@@ -151,21 +206,10 @@ export async function route(env, req) {
       const lic = await createLicense(env, body);
       return json(200, lic);
     }
-    case '/v1/webhooks/payment': {
+    case '/v1/webhooks/dodo':
+    case '/v1/webhooks/payment':
       if (!(await verifyWebhook(env.webhookSecret, req.headers, req.rawBody))) return json(401, { error: 'bad_signature' });
-      // Dodo Payments: "payment.succeeded" carries data.customer.email and data.payment_id.
-      // Check the field names against the current Dodo docs before going live.
-      if (body.type !== 'payment.succeeded') return json(200, { ignored: body.type });
-      const email = body.data?.customer?.email || '';
-      const orderId = body.data?.payment_id || '';
-      if (orderId && env.store.findByOrder && (await env.store.findByOrder(orderId))) return json(200, { duplicate: true });
-      // Two products: the Basic product id (env.BASIC_PRODUCT_ID) gets a basic key, everything else Pro.
-      const productIds = JSON.stringify(body.data?.product_cart || body.data?.product_id || '');
-      const tier = env.basicProductId && productIds.includes(env.basicProductId) ? 'basic' : 'pro';
-      const lic = await createLicense(env, { email, orderId, tier });
-      if (env.sendKeyEmail) await env.sendKeyEmail(lic);
-      return json(200, { ok: true });
-    }
+      return dodoEvent(env, body);
     default: return json(404, { error: 'not_found' });
   }
 }

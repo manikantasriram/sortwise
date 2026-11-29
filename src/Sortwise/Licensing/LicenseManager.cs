@@ -186,8 +186,9 @@ public sealed class LicenseManager
     public async Task<string?> ActivateAsync(string key)
     {
         key = key.Trim().ToUpperInvariant().Replace(" ", "");
-        if (!System.Text.RegularExpressions.Regex.IsMatch(key, @"^SW-[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$"))
-            return "That doesn't look like a Sortwise key. It should look like SW-XXXXX-XXXXX-XXXXX-XXXXX.";
+        // Keys come from Dodo Payments (purchase email) or our own SW-… keys (giveaways); both are letters, digits and dashes.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(key, @"^[0-9A-Z][0-9A-Z_-]{7,99}$"))
+            return "That doesn't look like a licence key. Copy the key from your purchase email and paste it here.";
         try
         {
             var (status, r) = await Post("/v1/activate", new { key, machineId = MachineId, machineName = Environment.MachineName });

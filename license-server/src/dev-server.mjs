@@ -28,13 +28,25 @@ const store = {
   async createLicense(lic) { const db = loadDb(); db.licenses[lic.key] = lic; saveDb(db); },
   async findByOrder(orderId) { return Object.values(loadDb().licenses).find((l) => l.orderId === orderId) || null; },
   async listActivations(key) { return loadDb().activations[key] || []; },
-  async addActivation(key, a) { const db = loadDb(); (db.activations[key] ||= []).push(a); saveDb(db); },
+  // Synchronous read-check-write (no await in between), so it is atomic within this single Node process.
+  async addActivation(key, a, max) {
+    const db = loadDb(); const list = (db.activations[key] ||= []);
+    if (list.length >= max || list.some((x) => x.machineId === a.machineId)) return false;
+    list.push(a); saveDb(db); return true;
+  },
   async touchActivation(key, machineId) {
     const db = loadDb(); const a = (db.activations[key] || []).find((x) => x.machineId === machineId);
     if (a) { a.lastSeen = new Date().toISOString(); saveDb(db); }
   },
   async removeActivation(key, machineId) {
     const db = loadDb(); db.activations[key] = (db.activations[key] || []).filter((x) => x.machineId !== machineId); saveDb(db);
+  },
+  async setStatus(key, status) { const db = loadDb(); if (db.licenses[key]) { db.licenses[key].status = status; saveDb(db); } },
+  async revokeByOrder(orderId) {
+    const db = loadDb(); for (const l of Object.values(db.licenses)) if (l.orderId === orderId) l.status = 'revoked'; saveDb(db);
+  },
+  async setEmailByOrder(orderId, email) {
+    const db = loadDb(); for (const l of Object.values(db.licenses)) if (l.orderId === orderId && !l.email) l.email = email; saveDb(db);
   },
 };
 
@@ -43,7 +55,9 @@ const env = {
   privateKey: await importPrivateKey(JSON.parse(fs.readFileSync(jwkFile, 'utf8'))),
   adminToken: process.env.ADMIN_TOKEN || 'dev-admin-token',
   webhookSecret: process.env.WEBHOOK_SECRET || '',
+  basicProductId: process.env.BASIC_PRODUCT_ID || '',
   maxActivations: 2,
+  dodoBase: process.env.DODO_BASE || '', // e.g. https://test.dodopayments.com; empty = offline dev
 };
 
 http.createServer((req, res) => {

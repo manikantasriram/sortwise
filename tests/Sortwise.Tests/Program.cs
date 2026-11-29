@@ -412,6 +412,19 @@ var thread = new Thread(() =>
         var thumbsLike = Dir("thumbs"); Touch(thumbsLike, "thumbcache_96.db", "1234"); Touch(thumbsLike, "keep.txt");
         Check(SystemCleanup.Delete(new SystemCleanup.Target(thumbsLike, false, "thumbcache_*.db")) == 4 && File.Exists(Path.Combine(thumbsLike, "keep.txt")),
               "pattern targets delete only matching files");
+        {
+            // A folder being cleaned holds a junction to somewhere else: the link goes, what it points to stays.
+            var outsideDir = Dir("precious"); var precious = Touch(outsideDir, "keep-me.txt", "important");
+            var jtSandbox = Dir("junctiontrap"); var trapDir = Path.Combine(jtSandbox, "olddir"); Directory.CreateDirectory(trapDir);
+            var link = Path.Combine(trapDir, "link");
+            Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{outsideDir}\"") { CreateNoWindow = true, UseShellExecute = false })!.WaitForExit();
+            var ro = Touch(trapDir, "readonly.log", new string('r', 300)); File.SetAttributes(ro, FileAttributes.ReadOnly);
+            Directory.SetLastWriteTime(trapDir, DateTime.Now.AddDays(-5));
+            bool linkMade = Directory.Exists(link) && (File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0;
+            long freedJ = SystemCleanup.Delete(new SystemCleanup.Target(jtSandbox, Recursive: true, MinAgeDays: 2));
+            Check(linkMade && File.Exists(precious) && !Directory.Exists(link), "cleanup removes a planted link but never deletes what it points to");
+            Check(freedJ == 300 && !File.Exists(ro) && !Directory.Exists(trapDir), "cleanup removes read-only files and the emptied folder");
+        }
         Check(!cats.First(c => c.Id == "big").SelectedByDefault && cats.First(c => c.Id == "temp").Permanent && cats.First(c => c.Id == "bin").Permanent, "risky categories unticked / marked permanent");
         var cl = Dir("cleaner");
         var rec = new[] { Touch(cl, "old-setup.exe"), Touch(cl, "old2.exe") };

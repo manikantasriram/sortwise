@@ -4,6 +4,8 @@ compatibility_date = "2026-11-01"
 
 [vars]
 MAX_ACTIVATIONS = "2"
+DODO_MODE = "test"            # switch to "live" when you go live
+BASIC_PRODUCT_ID = ""         # Dodo product id of "Sortwise Basic"; every other product counts as Pro
 
 [[d1_databases]]
 binding = "DB"
