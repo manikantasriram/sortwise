@@ -431,6 +431,16 @@ var thread = new Thread(() =>
             Check(linkMade && File.Exists(precious) && !Directory.Exists(link), "cleanup removes a planted link but never deletes what it points to");
             Check(freedJ == 300 && !File.Exists(ro) && !Directory.Exists(trapDir), "cleanup removes read-only files and the emptied folder");
         }
+        {
+            Check(!Packaging.IsStore, "test run is not a Store package");
+            Packaging.Override = true; // Store rules: nothing may need administrator rights
+            var storeCats = SystemCleanup.Scan();
+            Check(storeCats.SelectMany(c => c.Items).All(i => !i.Admin) && storeCats.All(c => c.Id is not ("wintemp" or "winupdate" or "delivery"))
+                  && storeCats.Any(c => c.Id == "thumbs") && SystemCleanup.Resolve("winupdate:0") == null && SystemCleanup.Resolve("thumbs:0") != null,
+                  "Store build offers no clean-up that needs administrator rights");
+            Packaging.Override = null;
+            Check(SystemCleanup.Resolve("winupdate:0") != null, "website build keeps the Windows-level clean-ups");
+        }
         Check(!cats.First(c => c.Id == "big").SelectedByDefault && cats.First(c => c.Id == "temp").Permanent && cats.First(c => c.Id == "bin").Permanent, "risky categories unticked / marked permanent");
         var cl = Dir("cleaner");
         var rec = new[] { Touch(cl, "old-setup.exe"), Touch(cl, "old2.exe") };

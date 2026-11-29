@@ -35,8 +35,19 @@ public partial class SettingsPage : IPage
         SettleText.Text = $"{s.SettleSeconds} s";
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"Sortwise {v?.Major}.{v?.Minor}.{v?.Build}";
+        if (Packaging.IsStore)
+        {
+            // Store package: Windows owns startup (user consent in Settings), no Explorer menu, Store delivers updates.
+            StartupSwitch.Visibility = Visibility.Collapsed;
+            StartupAppsButton.Visibility = Visibility.Visible;
+            StartupText.Text = "Turn Sortwise on in Windows Settings › Startup apps.";
+            ExplorerCard.Visibility = Visibility.Collapsed;
+            UpdateButton.Visibility = Visibility.Collapsed;
+        }
         _loading = false;
     }
+
+    private void StartupApps_Click(object sender, RoutedEventArgs e) => Ui.Open("ms-settings:startupapps");
 
     // Switch handlers run on Checked/Unchecked (mouse, keyboard, screen readers). Each is idempotent and skips
     // changes made by Refresh(), so loading the page never flips a setting.

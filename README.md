@@ -63,8 +63,13 @@ Rebuild the installer after code changes:
 
 ```powershell
 cd src/Sortwise; dotnet publish -c Release -o ../../publish
-cd ../..; vpk pack --packId Sortwise --packVersion 1.2.3 --packDir publish --mainExe Sortwise.exe --packTitle Sortwise --icon src/Sortwise/Assets/app.ico --outputDir releases
+cd ../..; vpk pack --packId Sortwise --packVersion 1.2.4 --packDir publish --mainExe Sortwise.exe --packTitle Sortwise --icon src/Sortwise/Assets/app.ico --outputDir releases
 ```
+
+## Microsoft Store
+
+`pwsh tools/make-msix.ps1 -Version 1.2.4.0` builds the Store package (MSIX). The Store signs it, so Store installs show no
+SmartScreen warning. Submission steps and the differences of the Store version: [docs/microsoft-store.md](docs/microsoft-store.md).
 
 ## Before you sell it (go-live checklist)
 

@@ -48,8 +48,11 @@ public partial class App : Application
 
         if (AppPaths.HomeOverride == null) // isolated test copies never touch system-wide registrations
         {
-            StartupManager.Apply(Settings.Current.LaunchAtStartup);
-            ShellIntegration.Apply(Settings.Current.ExplorerMenu);
+            if (!Packaging.IsStore) // the Store package can't (and mustn't) write these; Windows' Startup apps handles startup there
+            {
+                StartupManager.Apply(Settings.Current.LaunchAtStartup);
+                ShellIntegration.Apply(Settings.Current.ExplorerMenu);
+            }
             HotKeys.Register();
         }
         _ = License.RevalidateIfDueAsync();

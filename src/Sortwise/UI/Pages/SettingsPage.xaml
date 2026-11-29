@@ -11,9 +11,12 @@
             <TextBlock Text="General" Style="{StaticResource SectionTitle}" Margin="2,24,0,8" />
             <ui:CardControl Icon="{ui:SymbolIcon Power24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
-                    <StackPanel><TextBlock Text="Start with Windows" Style="{StaticResource Body}" /><TextBlock Text="Begin watching as soon as you sign in." Style="{StaticResource Caption}" /></StackPanel>
+                    <StackPanel><TextBlock Text="Start with Windows" Style="{StaticResource Body}" /><TextBlock x:Name="StartupText" Text="Begin watching as soon as you sign in." Style="{StaticResource Caption}" /></StackPanel>
                 </ui:CardControl.Header>
-                <ui:ToggleSwitch x:Name="StartupSwitch" Checked="StartupSwitch_Click" Unchecked="StartupSwitch_Click" />
+                <Grid>
+                    <ui:ToggleSwitch x:Name="StartupSwitch" Checked="StartupSwitch_Click" Unchecked="StartupSwitch_Click" />
+                    <ui:Button x:Name="StartupAppsButton" Content="Startup apps" Icon="{ui:SymbolIcon Open24}" Click="StartupApps_Click" Visibility="Collapsed" ToolTip="Open Windows Settings, Startup apps" />
+                </Grid>
             </ui:CardControl>
             <ui:CardControl Icon="{ui:SymbolIcon Alert24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
@@ -31,7 +34,7 @@
                     <ComboBoxItem Content="Only rename — keep files in place" />
                 </ComboBox>
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
+            <ui:CardControl x:Name="ExplorerCard" Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
                     <StackPanel><TextBlock Text="Explorer right-click menu" Style="{StaticResource Body}" /><TextBlock Text="Tidy a folder, find duplicates, rename or convert images straight from File Explorer (under “Show more options” on Windows 11)." Style="{StaticResource Caption}" /></StackPanel>
                 </ui:CardControl.Header>

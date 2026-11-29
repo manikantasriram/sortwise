@@ -101,10 +101,12 @@ public static class SystemCleanup
         foreach (var c in Categories)
         {
             var targets = TargetsFor(c.Id);
+            if (Packaging.IsStore && targets.All(t => t.Admin)) continue; // Store apps may not ask for administrator rights
             var items = new List<CleanItem>();
             for (int i = 0; i < targets.Length; i++)
             {
                 var t = targets[i];
+                if (t.Admin && Packaging.IsStore) continue;
                 var (bytes, count, known) = Measure(t);
                 if (known && count == 0) continue;
                 items.Add(new CleanItem(t.Recursive ? t.Path : Path.Combine(t.Path, t.Pattern), known ? bytes : 0, DateTime.Now,
@@ -244,7 +246,8 @@ public static class SystemCleanup
         var parts = (reference ?? "").Split(':');
         if (parts.Length != 2 || !IsSystemCategory(parts[0]) || !int.TryParse(parts[1], out var idx)) return null;
         var targets = TargetsFor(parts[0]);
-        return idx >= 0 && idx < targets.Length ? targets[idx] : null;
+        var t = idx >= 0 && idx < targets.Length ? targets[idx] : null;
+        return t is { Admin: true } && Packaging.IsStore ? null : t;
     }
 
     private static async Task<long> RunElevatedAsync(IReadOnlyList<string> refs)

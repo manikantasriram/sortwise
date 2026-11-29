@@ -21,3 +21,7 @@ tests/ui-results/
 .dev.vars
 *.pfx
 
+
+# Windows SDK build tools (downloaded by tools/make-msix.ps1)
+tools/.sdk/
+out/
