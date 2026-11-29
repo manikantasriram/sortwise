@@ -11,13 +11,33 @@ public static class AppPaths
     public static string? HomeOverride { get; } = Environment.GetEnvironmentVariable("SORTWISE_HOME") is { Length: > 0 } h ? h : null;
 
     public static string Roaming { get; } = Dir(Environment.SpecialFolder.ApplicationData);
-    public static string Local { get; } = Dir(Environment.SpecialFolder.LocalApplicationData, "Data");
+    public static string Local { get; } = HomeOverride != null ? Dir(Environment.SpecialFolder.LocalApplicationData, "Data") : InstalledLocal();
+
+    /// <summary>Machine-local data (licence, activity history, logs) for the installed app. It must live OUTSIDE
+    /// %LOCALAPPDATA%\Sortwise: running the installer over an existing install wipes that whole folder.</summary>
+    public static string InstalledDataRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SortwiseData");
+
+    private static string InstalledLocal()
+    {
+        var d = InstalledDataRoot;
+        Directory.CreateDirectory(d);
+        // Carry over data from the old location inside the install folder (1.2.2 and earlier), never overwriting.
+        var old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sortwise", "Data");
+        try
+        {
+            if (Directory.Exists(old))
+                foreach (var f in Directory.GetFiles(old))
+                    if (!File.Exists(Path.Combine(d, Path.GetFileName(f)))) File.Move(f, Path.Combine(d, Path.GetFileName(f)));
+        }
+        catch { /* best effort */ }
+        return d;
+    }
     public static string Settings => Path.Combine(Roaming, "settings.json");
     public static string Activity => Path.Combine(Local, "activity.jsonl");
     public static string ErrorLog => Path.Combine(Local, "errors.log");
     public static string License => Path.Combine(Local, "license.json");
 
-    // Velopack installs into %LOCALAPPDATA%\Sortwise, so our data lives in a sub-folder it never replaces.
+    // Settings live in %APPDATA% (Roaming), which the installer never touches; under SORTWISE_HOME everything is isolated.
     private static string Dir(Environment.SpecialFolder root, string sub = "")
     {
         var d = HomeOverride != null

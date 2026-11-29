@@ -96,6 +96,7 @@
                     <StackPanel Grid.Column="1" Margin="14,0">
                         <TextBlock x:Name="VersionText" Style="{StaticResource Body}" FontWeight="SemiBold" />
                         <TextBlock x:Name="UpdateText" Text="No account, no tracking. Sortwise only goes online to check your licence and updates." Style="{StaticResource Caption}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">Built by <Hyperlink NavigateUri="https://manikantasriram.vercel.app/" RequestNavigate="Author_RequestNavigate" ToolTip="https://manikantasriram.vercel.app/">Manikanta Sriram</Hyperlink></TextBlock>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <ui:Button Content="Licences" Appearance="Transparent" Click="Notices_Click" Margin="0,0,8,0" ToolTip="Open-source components used by Sortwise" />

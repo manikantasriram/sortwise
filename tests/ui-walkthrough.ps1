@@ -244,6 +244,8 @@ Log ((Settings).SettleSeconds -eq 7) 'settings: wait-before-sorting slider'
 Click $main 'Export' 900 | Out-Null; Log (CloseOsDialog) 'settings: Export opens a save dialog'
 Click $main 'Import' 900 | Out-Null; Log (CloseOsDialog) 'settings: Import opens a file dialog'
 Click $main 'Open folder' | Out-Null; Log (CloseExplorer '*Data*') 'settings: Open data folder'
+$authorLink = @(All $main $CT::Hyperlink | Where-Object { $_.Current.Name -eq 'Manikanta Sriram' })
+Log ((HasText $main 'Built by*') -and $authorLink.Count -eq 1 -and $authorLink[0].GetSupportedPatterns() -contains [Windows.Automation.InvokePattern]::Pattern) 'settings: Built by Manikanta Sriram link shown'
 Click $main 'Licences' 1000 | Out-Null
 $lic = Win 'Open-source licences'
 $licOk = $false; if ($lic) { foreach ($x in (Edits $lic)) { try { if ($x.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -like '*TagLibSharp*') { $licOk = $true } } catch { } } }

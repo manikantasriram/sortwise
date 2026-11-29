@@ -291,6 +291,12 @@ var thread = new Thread(() =>
         Section("Safety rails");
         Check(Safety.IsProtected(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) && Safety.IsProtected(@"C:\Program Files\X"), "Windows and Program Files are protected");
         Check(Safety.IsProtected(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), "AppData is protected");
+        {
+            var installRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sortwise") + Path.DirectorySeparatorChar;
+            Check(!(AppPaths.InstalledDataRoot + Path.DirectorySeparatorChar).StartsWith(installRoot, StringComparison.OrdinalIgnoreCase)
+                  && !AppPaths.Settings.StartsWith(installRoot, StringComparison.OrdinalIgnoreCase),
+                  "licence, history and settings live outside the install folder (reinstalling keeps them)");
+        }
         Check(!Safety.IsProtected(SystemFolders.Downloads) && !Safety.IsProtected(SystemFolders.Desktop), "Downloads and Desktop are allowed");
         Check(Safety.WhyNotWatchable(@"C:\") != null && Safety.WhyNotWatchable(SystemFolders.Downloads) == null, "the whole C: drive can't be watched");
         Check(Safety.HasRecycleBin(root) && !Safety.HasRecycleBin(@"\\server\share\file.txt"), "Recycle Bin: local drive yes, network share no");

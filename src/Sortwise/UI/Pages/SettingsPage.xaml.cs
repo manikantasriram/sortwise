@@ -126,6 +126,12 @@ public partial class SettingsPage : IPage
 
     private void OpenData_Click(object sender, RoutedEventArgs e) => Ui.Open(AppPaths.Local);
 
+    private void Author_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        Ui.Open(e.Uri.AbsoluteUri);
+        e.Handled = true;
+    }
+
     // Shown inside the app: handing a .txt to Windows depends on the user's default text app, which can silently fail.
     private async void Notices_Click(object sender, RoutedEventArgs e)
     {
