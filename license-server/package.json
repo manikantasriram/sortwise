@@ -1,0 +1,11 @@
+{
+  "name": "sortwise-license-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "keygen": "node scripts/keygen.mjs",
+    "dev": "node src/dev-server.mjs",
+    "mint": "node scripts/mint.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

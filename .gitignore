@@ -1,0 +1,23 @@
+bin/
+obj/
+publish/
+releases/
+.vs/
+*.user
+node_modules/
+.wrangler/
+# Licence signing key and local test database: never commit
+license-server/keys/
+license-server/data/
+docs-screenshot-*.png
+tests/_sandbox-*/
+tests/_ui/
+tests/ui-results/
+
+# Secrets anywhere
+*.jwk
+.env
+.env.*
+.dev.vars
+*.pfx
+

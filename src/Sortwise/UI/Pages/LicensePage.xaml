@@ -1,0 +1,103 @@
+<UserControl x:Class="Sortwise.UI.Pages.LicensePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ui2="clr-namespace:Sortwise.UI">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel ui2:Motion.Stagger="True" Margin="36,28,36,36" MaxWidth="900">
+            <TextBlock Text="Licence" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Pay once, keep it forever. No subscription, no account." Style="{StaticResource PageSubtitle}" />
+
+            <!-- Status -->
+            <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="24">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource BrandBrush}">
+                        <ui:SymbolIcon x:Name="StatusIcon" Symbol="Key24" FontSize="28" Foreground="White" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusTitle" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="StatusText" Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Licensed -->
+            <Border x:Name="LicensedPanel" Style="{StaticResource Card}" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Licence key" Style="{StaticResource Caption}" />
+                        <TextBlock x:Name="KeyText" FontFamily="Cascadia Mono, Consolas" FontSize="15" Margin="0,2,0,8" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="EmailText" Style="{StaticResource Caption}" />
+                    </StackPanel>
+                    <ui:Button x:Name="DeactivateButton" Grid.Column="1" VerticalAlignment="Center" Content="Deactivate this PC"
+                               Icon="{ui:SymbolIcon PlugDisconnected24}" Click="Deactivate_Click"
+                               ToolTip="Frees this activation so you can use the key on another PC" />
+                </Grid>
+            </Border>
+
+            <!-- Activate -->
+            <Border x:Name="ActivatePanel" Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="Already bought Sortwise?" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Paste the key from your receipt email." Style="{StaticResource Caption}" Margin="0,2,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <ui:TextBox x:Name="KeyBox" PlaceholderText="SW-XXXXX-XXXXX-XXXXX-XXXXX" FontFamily="Cascadia Mono, Consolas"
+                                    Icon="{ui:SymbolIcon Key24}" KeyDown="KeyBox_KeyDown" CharacterCasing="Upper" />
+                        <ui:Button x:Name="ActivateButton" Grid.Column="1" Margin="10,0,0,0" Content="Activate" Appearance="Primary" MinWidth="110" Click="Activate_Click" />
+                    </Grid>
+                    <StackPanel x:Name="Busy" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
+                        <ui:ProgressRing IsIndeterminate="True" Width="16" Height="16" />
+                        <TextBlock Text="Contacting the licence server…" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="ErrorText" Margin="0,10,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <!-- Buy: two tiers -->
+            <Grid x:Name="BuyPanel" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Border x:Name="BasicCard" Style="{StaticResource Card}" Padding="24">
+                    <StackPanel>
+                        <TextBlock Text="Sortwise" Style="{StaticResource SectionTitle}" FontSize="18" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock x:Name="PriceText" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Text=" one-time" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="4,0,0,5" />
+                        </StackPanel>
+                        <StackPanel Margin="0,12,0,16">
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Automatic sorting &amp; smart rename" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Whole-PC setup, rules &amp; recipes" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="2 PCs · free updates · works offline" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                        </StackPanel>
+                        <ui:Button Content="Buy Sortwise" HorizontalAlignment="Stretch" Click="Buy_Click" Padding="16,9" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24" BorderThickness="2" BorderBrush="{StaticResource BrandBrush}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Sortwise Pro" Style="{StaticResource SectionTitle}" FontSize="18" />
+                            <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" Background="{StaticResource BrandBrush}" VerticalAlignment="Center">
+                                <TextBlock Text="BEST VALUE" FontSize="10" FontWeight="Bold" Foreground="White" />
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock x:Name="ProPriceText" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text=" one-time" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="4,0,0,5" />
+                        </StackPanel>
+                        <StackPanel Margin="0,12,0,16">
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Everything in Sortwise, plus:" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="8,0,0,0" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Duplicate Finder &amp; look-alike photos" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Storage Cleaner · Bulk Renamer" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3"><ui:SymbolIcon Symbol="Checkmark24" FontSize="14" Foreground="{DynamicResource SystemFillColorSuccessBrush}" /><TextBlock Text="Image Tools · PDF Tools · Drop Shelf" Style="{StaticResource Body}" Margin="8,0,0,0" /></StackPanel>
+                        </StackPanel>
+                        <ui:Button x:Name="BuyProButton" Content="Buy Sortwise Pro" Appearance="Primary" HorizontalAlignment="Stretch" Icon="{ui:SymbolIcon Cart24}" Click="Buy_Click" Padding="16,9" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock x:Name="MachineText" Style="{StaticResource Caption}" Margin="2,16,0,0" Opacity="0.7" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

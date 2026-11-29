@@ -1,0 +1,86 @@
+<UserControl x:Class="Sortwise.UI.Pages.CleanerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sw="clr-namespace:Sortwise.UI.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid Margin="36,28,36,20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid>
+            <StackPanel>
+                <TextBlock Text="Storage Cleaner" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="Get space back safely. Most things go to the Recycle Bin; anything deleted for good is clearly marked." Style="{StaticResource PageSubtitle}" />
+            </StackPanel>
+            <ui:Button x:Name="ScanButton" HorizontalAlignment="Right" VerticalAlignment="Top" Content="Scan my PC" Appearance="Primary" Icon="{ui:SymbolIcon Search24}" Click="Scan_Click" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,18,0,0">
+            <StackPanel x:Name="Intro" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+                <ui:SymbolIcon Symbol="Broom24" FontSize="46" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                <TextBlock Text="See what's taking up space" Style="{StaticResource SectionTitle}" FontSize="18" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                <TextBlock Text="Sortwise looks for big files, old installers, forgotten downloads, temporary files and the Recycle Bin. Nothing is removed until you choose." Style="{StaticResource Caption}" TextAlignment="Center" />
+            </StackPanel>
+            <StackPanel x:Name="Busy" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                <ui:ProgressRing IsIndeterminate="True" />
+                <TextBlock Text="Looking through your folders…" Style="{StaticResource Caption}" Margin="0,12,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+            <ScrollViewer x:Name="Results" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <sw:PlainItemsControl x:Name="Categories">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="18,14">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding AllChecked}" VerticalAlignment="Center" IsEnabled="{Binding HasItems}" />
+                                        <Border Grid.Column="1" Width="38" Height="38" CornerRadius="9" Margin="4,0,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                            <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="19" />
+                                        </Border>
+                                        <StackPanel Grid.Column="2" Margin="14,0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                                                        Visibility="{Binding Permanent, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Deleted for good" FontSize="11" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                                                </Border>
+                                                <Border CornerRadius="4" Padding="6,1" Margin="6,0,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                                        Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}" ToolTip="Windows asks for permission once when you clean">
+                                                    <TextBlock Text="Needs permission" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding SizeText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="{Binding CountText}" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                        <ui:Button Grid.Column="4" Content="{Binding ToggleText}" Appearance="Transparent" Tag="{Binding}" Click="Toggle_Click" IsEnabled="{Binding HasItems}" />
+                                    </Grid>
+                                    <sw:PlainItemsControl ItemsSource="{Binding Shown}" Margin="52,8,0,0" Visibility="{Binding Expanded, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTip="{Binding Path}" FontSize="12" Margin="4,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="12" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <ui:Button Grid.Column="3" Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Tag="{Binding}" Click="Reveal_Click" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </sw:PlainItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </sw:PlainItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <Border x:Name="Footer" Grid.Row="2" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="18,12" Visibility="Collapsed">
+            <Grid>
+                <TextBlock x:Name="FooterText" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                <ui:Button x:Name="CleanButton" HorizontalAlignment="Right" Appearance="Primary" Icon="{ui:SymbolIcon Broom24}" Click="Clean_Click" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

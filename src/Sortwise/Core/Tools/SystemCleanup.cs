@@ -1,0 +1,219 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+
+namespace Sortwise.Core.Tools;
+
+/// <summary>
+/// Windows-level clean-ups: Windows Temp, Windows Update leftovers, crash dumps, thumbnail cache and the Delivery
+/// Optimization cache. Items Windows only lets admins delete are handled by a short-lived elevated copy of Sortwise
+/// (one permission prompt). That copy accepts only category ids from the fixed list below — never file paths — so
+/// nobody can use it to delete anything else.
+/// Prefetch is deliberately not cleaned: deleting it makes apps start slower and frees almost no space.
+/// </summary>
+public static class SystemCleanup
+{
+    /// <summary>A place to clean. Recursive: remove everything inside Path (older than MinAgeDays). Otherwise only top-level files matching Pattern.</summary>
+    public sealed record Target(string Path, bool Recursive, string Pattern = "*", int MinAgeDays = 0, bool Admin = false);
+
+    public sealed record Info(string Id, string Title, string Description, string Icon, bool SelectedByDefault);
+
+    private static string Win => Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    private static string ProgData => Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+
+    public static readonly Info[] Categories =
+    {
+        new("wintemp", "Windows temporary files", "Leftovers in C:\\Windows\\Temp older than 2 days. Deleted for good; files in use are skipped.", "Broom24", true),
+        new("winupdate", "Windows Update leftovers", "Update files Windows has already installed. Windows downloads again only if it ever needs them.", "ArrowSync24", true),
+        new("crash", "Crash dumps & error reports", "Memory dumps and reports saved after apps or Windows crashed.", "Bug24", true),
+        new("delivery", "Delivery Optimization cache", "Update pieces Windows shares with other PCs. Safe to remove.", "ArrowDownload24", true),
+        new("thumbs", "Thumbnail cache", "Picture previews in File Explorer. Rebuilt automatically — also fixes wrong thumbnails.", "Image24", false),
+    };
+
+    public static bool IsSystemCategory(string id) => Categories.Any(c => c.Id == id);
+
+    public static Target[] TargetsFor(string id) => id switch
+    {
+        "wintemp" => new[] { new Target(Path.Combine(Win, "Temp"), true, "*", 2, Admin: true) },
+        "winupdate" => new[] { new Target(Path.Combine(Win, "SoftwareDistribution", "Download"), true, Admin: true) },
+        "crash" => new[]
+        {
+            new Target(Path.Combine(Local, "CrashDumps"), true),
+            new Target(Path.Combine(Local, "Microsoft", "Windows", "WER", "ReportArchive"), true),
+            new Target(Path.Combine(Local, "Microsoft", "Windows", "WER", "ReportQueue"), true),
+            new Target(Path.Combine(Win, "Minidump"), true, Admin: true),
+            new Target(Path.Combine(ProgData, "Microsoft", "Windows", "WER", "ReportArchive"), true, Admin: true),
+            new Target(Path.Combine(ProgData, "Microsoft", "Windows", "WER", "ReportQueue"), true, Admin: true),
+            new Target(Win, false, "MEMORY.DMP", Admin: true),
+        },
+        "delivery" => new[] { new Target(Path.Combine(Win, "ServiceProfiles", "NetworkService", "AppData", "Local", "Microsoft", "Windows", "DeliveryOptimization", "Cache"), true, Admin: true) },
+        "thumbs" => new[] { new Target(Path.Combine(Local, "Microsoft", "Windows", "Explorer"), false, "thumbcache_*.db") },
+        _ => Array.Empty<Target>(),
+    };
+
+    // ---------------------------------------------------------------- measuring
+
+    /// <summary>Bytes and item count at a target; Known = false when Windows won't let a normal user look inside.</summary>
+    public static (long Bytes, int Count, bool Known) Measure(Target t)
+    {
+        try
+        {
+            if (!Directory.Exists(t.Path)) return (0, 0, true);
+            long bytes = 0; int count = 0;
+            foreach (var e in Entries(t, throwOnDenied: true))
+            {
+                count++;
+                bytes += e is FileInfo f ? f.Length : SizeOf((DirectoryInfo)e);
+            }
+            return (bytes, count, true);
+        }
+        catch (UnauthorizedAccessException) { return (0, 0, false); }
+        catch (IOException) { return (0, 0, false); }
+    }
+
+    private static List<FileSystemInfo> Entries(Target t, bool throwOnDenied)
+    {
+        var dir = new DirectoryInfo(t.Path);
+        var opts = new EnumerationOptions { IgnoreInaccessible = !throwOnDenied, AttributesToSkip = FileAttributes.ReparsePoint, RecurseSubdirectories = false };
+        var cutoff = DateTime.Now.AddDays(-t.MinAgeDays);
+        IEnumerable<FileSystemInfo> items = t.Recursive ? dir.EnumerateFileSystemInfos(t.Pattern, opts) : dir.EnumerateFiles(t.Pattern, opts);
+        return items.Where(e => t.MinAgeDays == 0 || e.LastWriteTime < cutoff).ToList();
+    }
+
+    private static long SizeOf(DirectoryInfo d)
+    {
+        long sum = 0;
+        foreach (var f in SafeEnum(d)) try { sum += f.Length; } catch { }
+        return sum;
+    }
+
+    private static List<FileInfo> SafeEnum(DirectoryInfo d)
+    {
+        try { return d.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }).ToList(); }
+        catch { return new(); }
+    }
+
+    /// <summary>Read-only scan: one category per entry in <see cref="Categories"/>, one item per place that has something to clean.</summary>
+    public static List<CleanCategory> Scan()
+    {
+        var list = new List<CleanCategory>();
+        foreach (var c in Categories)
+        {
+            var targets = TargetsFor(c.Id);
+            var items = new List<CleanItem>();
+            for (int i = 0; i < targets.Length; i++)
+            {
+                var t = targets[i];
+                var (bytes, count, known) = Measure(t);
+                if (known && count == 0) continue;
+                items.Add(new CleanItem(t.Recursive ? t.Path : Path.Combine(t.Path, t.Pattern), known ? bytes : 0, DateTime.Now,
+                    IsFolder: true, Admin: t.Admin, Known: known, Ref: $"{c.Id}:{i}"));
+            }
+            list.Add(new CleanCategory
+            {
+                Id = c.Id, Title = c.Title, Description = c.Description, Icon = c.Icon, Permanent = true,
+                SelectedByDefault = c.SelectedByDefault, Items = items,
+            });
+        }
+        return list;
+    }
+
+    // ---------------------------------------------------------------- cleaning
+
+    /// <summary>Deletes what a target covers (files in use are skipped). Returns bytes freed.</summary>
+    public static long Delete(Target t)
+    {
+        long freed = 0;
+        if (!Directory.Exists(t.Path)) return 0;
+        List<FileSystemInfo> entries;
+        try { entries = Entries(t, throwOnDenied: false); } catch { return 0; }
+        foreach (var e in entries)
+        {
+            if (e is FileInfo f) { freed += TryDelete(f); continue; }
+            var d = (DirectoryInfo)e;
+            foreach (var file in SafeEnum(d)) freed += TryDelete(file);
+            try { d.Delete(recursive: true); } catch { /* something inside still in use */ }
+        }
+        return freed;
+    }
+
+    private static long TryDelete(FileInfo f)
+    {
+        try
+        {
+            long len = f.Length;
+            if (f.IsReadOnly) f.IsReadOnly = false;
+            f.Delete();
+            return len;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// Cleans the chosen items: normal ones straight away, admin ones in a single elevated run (one prompt).
+    /// Returns bytes freed. Throws OperationCanceledException if the user declines the permission prompt.
+    /// </summary>
+    public static async Task<long> CleanAsync(IEnumerable<CleanItem> items)
+    {
+        var chosen = items.Where(i => Resolve(i.Ref) != null).ToList();
+        long freed = 0;
+        foreach (var i in chosen.Where(i => !i.Admin)) freed += await Task.Run(() => Delete(Resolve(i.Ref)!));
+        var admin = chosen.Where(i => i.Admin).Select(i => i.Ref).Distinct().ToList();
+        if (admin.Count > 0) freed += await RunElevatedAsync(admin);
+        return freed;
+    }
+
+    /// <summary>"winupdate:0" → its Target. Anything not on the fixed list resolves to null.</summary>
+    public static Target? Resolve(string reference)
+    {
+        var parts = (reference ?? "").Split(':');
+        if (parts.Length != 2 || !IsSystemCategory(parts[0]) || !int.TryParse(parts[1], out var idx)) return null;
+        var targets = TargetsFor(parts[0]);
+        return idx >= 0 && idx < targets.Length ? targets[idx] : null;
+    }
+
+    private static async Task<long> RunElevatedAsync(IReadOnlyList<string> refs)
+    {
+        var req = Path.Combine(AppPaths.Local, "elevated-clean.req");
+        var res = Path.Combine(AppPaths.Local, "elevated-clean.res");
+        File.WriteAllLines(req, refs);
+        try { File.Delete(res); } catch { }
+        Process? p;
+        try
+        {
+            p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--elevated-clean \"{req}\" \"{res}\"")
+            {
+                UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+            });
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // user said No
+        {
+            throw new OperationCanceledException("Windows permission was declined, so system files were left alone.");
+        }
+        if (p == null) return 0;
+        await p.WaitForExitAsync();
+        return File.Exists(res) && long.TryParse(File.ReadAllText(res), out var n) ? n : 0;
+    }
+
+    /// <summary>
+    /// Entry point of the elevated copy (Program.Main: --elevated-clean req res). Reads category references,
+    /// accepts only ones on the fixed list, cleans them, writes the bytes freed. Returns the process exit code.
+    /// </summary>
+    public static int RunElevated(string reqPath, string resPath)
+    {
+        try
+        {
+            // Both files must live in Sortwise's own data folder.
+            var home = Path.GetFullPath(AppPaths.Local).TrimEnd('\\') + "\\";
+            if (!Path.GetFullPath(reqPath).StartsWith(home, StringComparison.OrdinalIgnoreCase) ||
+                !Path.GetFullPath(resPath).StartsWith(home, StringComparison.OrdinalIgnoreCase)) return 2;
+            long freed = 0;
+            foreach (var line in File.ReadAllLines(reqPath).Take(50))
+                if (Resolve(line.Trim()) is { } t) freed += Delete(t);
+            File.WriteAllText(resPath, freed.ToString());
+            return 0;
+        }
+        catch (Exception ex) { AppPaths.LogError("elevated clean", ex); return 1; }
+    }
+}

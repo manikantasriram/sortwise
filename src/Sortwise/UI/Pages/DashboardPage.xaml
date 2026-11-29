@@ -1,0 +1,197 @@
+<UserControl x:Class="Sortwise.UI.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sw="clr-namespace:Sortwise.UI.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ui2="clr-namespace:Sortwise.UI"
+             xmlns:c="clr-namespace:Sortwise.UI.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40,30,40,40" ui2:Motion.Stagger="True">
+
+            <!-- Header -->
+            <Grid>
+                <StackPanel>
+                    <TextBlock x:Name="Greeting" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="Subtitle" Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="20" Padding="14,6,8,6" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StateDot" Width="8" Height="8" Fill="#FF3CCB7F" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SwitchLabel" Margin="8,0,10,0" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ui:ToggleSwitch x:Name="ActiveSwitch" Checked="ActiveSwitch_Click" Unchecked="ActiveSwitch_Click" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Notices (only one or two ever show) -->
+            <Border x:Name="ExpiredBanner" Style="{StaticResource Notice}" Visibility="Collapsed" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                <Grid>
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="Your free trial has ended — your rules are saved. Activate to switch sorting back on." />
+                    <ui:Button HorizontalAlignment="Right" Content="Activate" Appearance="Primary" Click="Activate_Click" />
+                </Grid>
+            </Border>
+            <Border x:Name="WholePcBanner" Style="{StaticResource Notice}" Visibility="Collapsed">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Laptop24" FontSize="18" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                        <TextBlock x:Name="WholePcText" Margin="10,0,0,0" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ui:Button HorizontalAlignment="Right" Content="Set up" Appearance="Primary" Click="WholePc_Click" />
+                </Grid>
+            </Border>
+            <Border x:Name="BacklogBanner" Style="{StaticResource Notice}" Visibility="Collapsed">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Broom24" FontSize="18" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                        <TextBlock x:Name="BacklogTitle" Margin="10,0,0,0" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ui:Button HorizontalAlignment="Right" Content="Preview &amp; tidy" Click="Backlog_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Hero: Tidiness score + Disk space -->
+            <Grid Margin="0,22,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Grid Width="136" Height="136" VerticalAlignment="Top">
+                            <c:Ring x:Name="ScoreRing" StrokeWidth="11" Fill="{StaticResource BrandBrush}" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <c:CountUp x:Name="ScoreText" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="tidiness" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="22,4,0,0">
+                            <TextBlock x:Name="ScoreMood" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock x:Name="ScoreHint" Style="{StaticResource Caption}" Margin="0,2,0,10" />
+                            <sw:PlainItemsControl x:Name="TipsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource Tile}" Margin="0,0,0,6" Tag="{Binding}" Click="Tip_Click" HorizontalContentAlignment="Stretch">
+                                            <Grid Margin="-4,-6">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <Border CornerRadius="6" Padding="6,1" Background="{StaticResource BrandBrush}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PointsText}" FontSize="11" FontWeight="Bold" Foreground="White" />
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{Binding Text}" Margin="10,0" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight24" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </sw:PlainItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Grid Width="136" Height="136" VerticalAlignment="Top">
+                            <c:Ring x:Name="DiskRing" StrokeWidth="11" Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <c:CountUp x:Name="FreeText" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="free" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="22,4,0,0">
+                            <Grid>
+                                <TextBlock x:Name="DiskTitle" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:Button HorizontalAlignment="Right" Icon="{ui:SymbolIcon Broom24}" Content="Free up" Appearance="Transparent" Click="Cleaner_Click" Margin="0,-6,-8,0" />
+                            </Grid>
+                            <TextBlock x:Name="DiskHint" Style="{StaticResource Caption}" Margin="0,2,0,12" />
+                            <StackPanel x:Name="FolderBars" />
+                            <TextBlock x:Name="FoldersLoading" Text="Measuring your folders…" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Numbers -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="8,18">
+                <UniformGrid Columns="4">
+                    <StackPanel HorizontalAlignment="Center">
+                        <c:CountUp x:Name="StatTotal" Style="{StaticResource StatValue}" HorizontalAlignment="Center" />
+                        <TextBlock Text="files organized" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                        <c:CountUp x:Name="StatWeek" Style="{StaticResource StatValue}" HorizontalAlignment="Center" />
+                        <TextBlock Text="this week" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                        <c:CountUp x:Name="StatSpace" Style="{StaticResource StatValue}" HorizontalAlignment="Center" />
+                        <TextBlock Text="space reclaimed" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center">
+                        <c:CountUp x:Name="StatTime" Style="{StaticResource StatValue}" HorizontalAlignment="Center" />
+                        <TextBlock Text="time saved" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <!-- Activity chart + quick actions -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <TextBlock Text="Last 14 days" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="StreakText" HorizontalAlignment="Right" Style="{StaticResource Caption}" />
+                        </Grid>
+                        <UniformGrid x:Name="Chart" Rows="1" Height="120" />
+                        <UniformGrid x:Name="ChartLabels" Rows="1" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Quick actions" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource Tile}" Margin="0,0,6,6" Tag="duplicates" Click="Quick_Click">
+                                <StackPanel><ui:SymbolIcon Symbol="DocumentCopy24" FontSize="20" HorizontalAlignment="Left" Foreground="{DynamicResource AccentFillColorDefaultBrush}" /><TextBlock Text="Find duplicates" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource Tile}" Margin="6,0,0,6" Tag="cleaner" Click="Quick_Click">
+                                <StackPanel><ui:SymbolIcon Symbol="Broom24" FontSize="20" HorizontalAlignment="Left" Foreground="{DynamicResource AccentFillColorDefaultBrush}" /><TextBlock Text="Free up space" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource Tile}" Margin="0,6,6,0" Tag="rename" Click="Quick_Click">
+                                <StackPanel><ui:SymbolIcon Symbol="Rename24" FontSize="20" HorizontalAlignment="Left" Foreground="{DynamicResource AccentFillColorDefaultBrush}" /><TextBlock Text="Rename files" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource Tile}" Margin="6,6,0,0" Tag="shelf" Click="Quick_Click">
+                                <StackPanel><ui:SymbolIcon Symbol="BoxMultipleArrowLeft24" FontSize="20" HorizontalAlignment="Left" Foreground="{DynamicResource AccentFillColorDefaultBrush}" /><TextBlock Text="Drop Shelf" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" /></StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Recent -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="Recently tidied" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        <ui:Button Content="View all" Appearance="Transparent" HorizontalAlignment="Right" Click="ViewAll_Click" Margin="0,-6,-8,-6" />
+                    </Grid>
+                    <TextBlock x:Name="RecentEmpty" Text="Nothing yet. Download something and watch it land in the right place." Style="{StaticResource Caption}" Margin="0,6" />
+                    <sw:PlainItemsControl x:Name="RecentList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding When}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </sw:PlainItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

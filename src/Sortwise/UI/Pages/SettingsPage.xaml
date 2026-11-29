@@ -1,0 +1,108 @@
+<UserControl x:Class="Sortwise.UI.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ui2="clr-namespace:Sortwise.UI">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel ui2:Motion.Stagger="True" Margin="36,28,36,36" MaxWidth="900" HorizontalAlignment="Stretch">
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Sortwise runs quietly in the tray and uses almost no memory or battery." Style="{StaticResource PageSubtitle}" />
+
+            <TextBlock Text="General" Style="{StaticResource SectionTitle}" Margin="2,24,0,8" />
+            <ui:CardControl Icon="{ui:SymbolIcon Power24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Start with Windows" Style="{StaticResource Body}" /><TextBlock Text="Begin watching as soon as you sign in." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="StartupSwitch" Checked="StartupSwitch_Click" Unchecked="StartupSwitch_Click" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon Alert24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Notifications" Style="{StaticResource Body}" /><TextBlock Text="A quiet summary when files are sorted while the window is closed." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="NotifySwitch" Checked="NotifySwitch_Click" Unchecked="NotifySwitch_Click" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon ArrowSortDownLines24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="For new folders" Style="{StaticResource Body}" /><TextBlock Text="Whether Sortwise sorts, renames, or both. You can change it per folder in Folders &amp; rules." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ComboBox x:Name="DefaultModeBox" Width="260" SelectionChanged="DefaultModeBox_SelectionChanged">
+                    <ComboBoxItem Content="Sort and rename" />
+                    <ComboBoxItem Content="Only sort — keep names" />
+                    <ComboBoxItem Content="Only rename — keep files in place" />
+                </ComboBox>
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Explorer right-click menu" Style="{StaticResource Body}" /><TextBlock Text="Tidy a folder, find duplicates, rename or convert images straight from File Explorer (under “Show more options” on Windows 11)." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="ExplorerSwitch" Checked="ExplorerSwitch_Click" Unchecked="ExplorerSwitch_Click" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon DarkTheme24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Appearance" Style="{StaticResource Body}" /><TextBlock Text="Follow Windows, or pick light or dark." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ComboBox x:Name="ThemeBox" Width="160" SelectionChanged="ThemeBox_SelectionChanged">
+                    <ComboBoxItem Content="System" />
+                    <ComboBoxItem Content="Light" />
+                    <ComboBoxItem Content="Dark" />
+                </ComboBox>
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon Timer24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Wait before sorting" Style="{StaticResource Body}" /><TextBlock Text="How long a new file must sit still before Sortwise touches it. Raise it for slow network drives." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider x:Name="SettleSlider" Width="180" Minimum="1" Maximum="30" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SettleSlider_ValueChanged" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SettleText" Width="40" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource Body}" />
+                </StackPanel>
+            </ui:CardControl>
+
+            <TextBlock Text="Care" Style="{StaticResource SectionTitle}" Margin="2,24,0,8" />
+            <ui:CardControl Icon="{ui:SymbolIcon CalendarSync24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Clean up automatically every week (Pro)" Style="{StaticResource Body}" /><TextBlock x:Name="AutoCleanText" Text="Quietly clears old temp files and installers older than 2 weeks. Never anything else." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="AutoCleanSwitch" Checked="AutoCleanSwitch_Click" Unchecked="AutoCleanSwitch_Click" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon HardDrive24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Warn me when the disk is almost full" Style="{StaticResource Body}" /><TextBlock Text="A notification when the Windows drive drops below 10% or 10 GB free — at most once a day." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="LowDiskSwitch" Checked="LowDiskSwitch_Click" Unchecked="LowDiskSwitch_Click" />
+            </ui:CardControl>
+
+            <TextBlock Text="Your rules" Style="{StaticResource SectionTitle}" Margin="2,24,0,8" />
+            <ui:CardControl Icon="{ui:SymbolIcon ArrowSwap24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="Back up or move your rules" Style="{StaticResource Body}" /><TextBlock Text="Export to a file, then import on another PC." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:Button Content="Export" Icon="{ui:SymbolIcon ArrowExportUp24}" Click="Export_Click" Margin="0,0,8,0" />
+                    <ui:Button Content="Import" Icon="{ui:SymbolIcon ArrowImport24}" Click="Import_Click" />
+                </StackPanel>
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon Database24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel><TextBlock Text="App data" Style="{StaticResource Body}" /><TextBlock Text="Activity history and error log, stored only on this PC." Style="{StaticResource Caption}" /></StackPanel>
+                </ui:CardControl.Header>
+                <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Click="OpenData_Click" />
+            </ui:CardControl>
+
+            <TextBlock Text="About" Style="{StaticResource SectionTitle}" Margin="2,24,0,8" />
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <ContentControl ContentTemplate="{StaticResource Logo}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Margin="14,0">
+                        <TextBlock x:Name="VersionText" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                        <TextBlock x:Name="UpdateText" Text="No account, no tracking. Sortwise only goes online to check your licence and updates." Style="{StaticResource Caption}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <ui:Button Content="Licences" Appearance="Transparent" Click="Notices_Click" Margin="0,0,8,0" ToolTip="Open-source components used by Sortwise" />
+                        <ui:Button x:Name="UpdateButton" Content="Check for updates" Icon="{ui:SymbolIcon ArrowSync24}" Click="Update_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
